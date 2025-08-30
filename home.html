@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Memory Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f0f0f0;
+    }
+    #game-board {
+      display: grid;
+      grid-template-columns: repeat(4, 100px);
+      grid-gap: 10px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    .card {
+      width: 100px;
+      height: 100px;
+      background: #333;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    .card.flipped {
+      background: #44c9e7;
+    }
+    #score-screen {
+      display: none;
+      margin-top: 20px;
+    }
+    .stars {
+      font-size: 30px;
+      color: gold;
+    }
+    button {
+      margin-top: 10px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #575e57;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background: #000000;
+    }
+  </style>
+</head>
+<body>
+  <h1>Memory Game Js</h1>
+  <p id="timer">Time Left: 05:00</p>
+  <p id="moves">Moves: 0</p>
+  <button id="submit">Submit</button>
+  
+  <div id="game-board"></div>
+
+  <div id="score-screen">
+    <h2>Game Over</h2>
+    <p id="final-moves"></p>
+    <p id="final-time"></p>
+    <p id="rating"></p>
+    <button id="restart">Play Again</button>
+  </div>
+
+  <script>
+    const board = document.getElementById("game-board");
+    const movesEl = document.getElementById("moves");
+    const timerEl = document.getElementById("timer");
+    const scoreScreen = document.getElementById("score-screen");
+    const finalMovesEl = document.getElementById("final-moves");
+    const finalTimeEl = document.getElementById("final-time");
+    const ratingEl = document.getElementById("rating");
+    const submitBtn = document.getElementById("submit");
+    const restartBtn = document.getElementById("restart");
+
+    let cardsArray, moves, flippedCards, matchedCount, totalMovesNeeded, timer, timeLeft;
+
+    function initGame() {
+      board.innerHTML = "";
+      scoreScreen.style.display = "none";
+      board.style.display = "grid";
+      submitBtn.style.display = "inline-block";
+
+      cardsArray = ["A","A","B","B","C","C","D","D","E","E","F","F","G","G","H","H"];
+      moves = 0;
+      flippedCards = [];
+      matchedCount = 0;
+      totalMovesNeeded = cardsArray.length / 2; 
+      timeLeft = 300; 
+
+      movesEl.innerText = "Moves: 0";
+      timerEl.innerText = "Time Left: 05:00";
+
+      cardsArray.sort(() => 0.5 - Math.random());
+
+      cardsArray.forEach(value => {
+        const card = document.createElement("div");
+        card.classList.add("card");
+        card.dataset.value = value;
+        card.innerText = "";
+        card.addEventListener("click", flipCard);
+        board.appendChild(card);
+      });
+
+      if (timer) clearInterval(timer);
+      timer = setInterval(() => {
+        timeLeft--;
+        let minutes = Math.floor(timeLeft / 60);
+        let seconds = timeLeft % 60;
+        timerEl.innerText = `Time Left: ${minutes.toString().padStart(2,"0")}:${seconds.toString().padStart(2,"0")}`;
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    function flipCard() {
+      if (flippedCards.length === 2) return;
+      if (this.classList.contains("flipped")) return;
+
+      this.classList.add("flipped");
+      this.innerText = this.dataset.value;
+      flippedCards.push(this);
+
+      if (flippedCards.length === 2) {
+        moves++;
+        movesEl.innerText = "Moves: " + moves;
+        checkMatch();
+      }
+    }
+
+    function checkMatch() {
+      let [card1, card2] = flippedCards;
+      if (card1.dataset.value === card2.dataset.value) {
+        matchedCount++;
+        flippedCards = [];
+        if (matchedCount === totalMovesNeeded) endGame();
+      } else {
+        setTimeout(() => {
+          card1.classList.remove("flipped");
+          card2.classList.remove("flipped");
+          card1.innerText = "";
+          card2.innerText = "";
+          flippedCards = [];
+        }, 800);
+      }
+    }
+
+    function calculateStars() {
+      let stars = 5;
+      let extra = moves - totalMovesNeeded;
+      stars -= Math.floor(extra / 2);
+      if (stars < 1) stars = 1;
+      return "★".repeat(stars) + "☆".repeat(5 - stars);
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      board.style.display = "none";
+      submitBtn.style.display = "none";
+      scoreScreen.style.display = "block";
+      finalMovesEl.innerText = "Total Moves: " + moves;
+      let minutes = Math.floor(timeLeft / 60);
+      let seconds = timeLeft % 60;
+      finalTimeEl.innerText = `Time Left: ${minutes.toString().padStart(2,"0")}:${seconds.toString().padStart(2,"0")}`;
+      ratingEl.innerHTML = `<span class="stars">${calculateStars()}</span>`;
+    }
+
+    submitBtn.addEventListener("click", endGame);
+    restartBtn.addEventListener("click", initGame);
+
+    initGame();
+  </script>
+</body>
+</html>
